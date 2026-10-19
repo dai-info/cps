@@ -2,6 +2,42 @@
 
 Alle für Anwender relevanten Änderungen an CPS.
 
+## v19.10.26 — Stand 2026-10-19
+
+### Neu
+
+- **`mailget -status`:** fragt nur den Ordnerstatus ab (`UIDVALIDITY`,
+  Anzahl ungelesener Mails) und legt keinen Ordner an; Ergebnis in
+  `(%mail_uidvalidity%)` und `(%mail_unseen%)`.
+- **`mailget -peek`:** vorher ungelesene Mails werden nach dem Abruf wieder
+  auf ungelesen gesetzt (`(%mail_seen_restored%)`, `(%mail_seen_failed%)`).
+- **`mailget -n`** zählt nur neu gespeicherte Mails; nicht geholte neue Mails
+  stehen in `(%mail_remaining%)`. Der Zielordner `-o` wird beliebig tief
+  angelegt.
+- **Info-Datei bei `-parse`** enthält zusätzlich `cc`, `message_id`,
+  `in_reply_to`, `references` sowie Größe und Typ je Anhang (`attNsize`,
+  `attNtype`) — Grundlage für Antwortketten.
+- `cps.exe` ohne Skript nennt Version und Download-Adresse
+  <https://github.com/dai-info/cps>.
+
+### Sicherheit
+
+- **Zugangsdaten erscheinen nicht mehr im Klartext** in Logdateien (`-l`)
+  und Post-Mortem-Dumps: maskiert werden `e64`-Werte in Befehlszeilen,
+  `if`-Vergleichen und HTTP-/SMTP-/IMAP-URLs sowie alle Variablen, deren
+  Name `pass`, `pwd`, `pw`, `secret`, `token`, `cred` oder `key` enthält.
+
+### Verbessert
+
+- **Skriptsuche:** ein relativer Skriptpfad wird zuerst vom Aufrufordner aus
+  gesucht, dann vom Programmordner. `cps.exe unterordner\lauf.cps`
+  funktioniert damit; liegt ein gleichnamiges Skript in beiden Ordnern,
+  gewinnt der Aufrufordner.
+- **libcurl 8.23.0** (Schannel-Build).
+- `cpsupdate.cps` prüft unter der neuen Adresse `dai-info/cps`; die alte
+  Adresse wird von GitHub weitergeleitet, bestehende Installationen
+  aktualisieren sich also weiterhin selbst.
+
 ## v07.07.26 — Stand 2026-08-23
 
 ### Neu

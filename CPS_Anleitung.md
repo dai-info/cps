@@ -1375,3 +1375,6 @@ pause Fehler?
 ---
 
 *CPS Script Interpreter — Dokumentation v28.Feb.26*
+
+Download, Anleitung und Changelog: <https://github.com/dai-info/cps>  
+Alle Programme: <https://github.com/dai-info>

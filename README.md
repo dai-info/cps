@@ -47,6 +47,20 @@ Was sich von Version zu Version geändert hat, steht im **[CHANGELOG.md](CHANGEL
 - Windows 10/11, 64-Bit
 - Keine Installation, keine Admin-Rechte nötig
 
+`cps.exe` ohne Skript aufgerufen zeigt Version und diese Download-Adresse; im Skript steht die Version in `(%VER%)`.
+
+## Weitere Programme
+
+Alle unsere Programme mit Downloads, Changelogs und Anleitungen liegen zentral
+unter **<https://github.com/dai-info>**:
+
+| Programm | Zweck |
+|---|---|
+| [CPS](https://github.com/dai-info/cps) | Windows-Skript-Interpreter für `.cps` (dieses Repo) |
+| [F2P](https://github.com/dai-info/f2p) | PDF-, Druck-, Bild- und Excel-Ausgabe aus `.f2p`-Vorlagen |
+| [TE](https://github.com/dai-info/te) | Texteditor mit Syntax-Hervorhebung für `.cps` und `.f2p` |
+| [DFCon](https://github.com/dai-info/dfcon) | DataFlex-Konsole |
+
 ## Rechtliches
 
 © Frigyes Nagy. Alle Rechte vorbehalten.
