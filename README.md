@@ -2,7 +2,7 @@
 
 CPS steuert curl per Skript: Was sonst einzelne `curl.exe`-Aufrufe mit langen Parameterketten wären, wird ein lesbares `.cps`-Skript — Requests, Antwort-Auswertung, Fehlerbehandlung und Weiterverarbeitung in einem. Die libcurl ist dabei **direkt eingebunden** (`libcurl.dll`): alle Abfragen laufen im Speicher, ohne Prozessstart und ohne Temp-Dateien — schneller und sicherer als curl-Kommandozeilen.
 
-Die Skriptsprache bereitet die Ergebnisse gleich für die Weiterverarbeitung auf: JSON/XML-Extraktion in Variablen, formatierte Konsolenausgabe, Dateien und Exit-Codes für aufrufende Windows-Programme. Typischer Einsatz: bewährte Anwendungen (z.B. DataFlex) an Web-APIs anbinden — Token holen, abfragen, abmelden, alles in einem Skript. Dazu kommen Mailversand und -abruf (SMTP/IMAP, ebenfalls über libcurl) und Dateioperationen.
+Die Skriptsprache bereitet die Ergebnisse gleich für die Weiterverarbeitung auf: JSON/XML-Extraktion in Variablen, formatierte Konsolenausgabe, Dateien und Exit-Codes für aufrufende Windows-Programme. Typischer Einsatz: bewährte Anwendungen (z.B. DataFlex) an Web-APIs anbinden — Token holen, abfragen, abmelden, alles in einem Skript. Dazu kommen Mailversand und -abruf (SMTP/IMAP), Dateiübertragung per FTP/FTPS und SFTP (alles ebenfalls über libcurl) und Dateioperationen.
 
 ## Download
 
@@ -12,7 +12,7 @@ Die aktuelle Version steht unter **[Releases](../../releases)** als ZIP-Paket be
 |---|---|
 | `cps.exe` | Interpreter (Produktivversion) |
 | `cpss.exe` | Wie `cps.exe`, mit eigenem Konsolenfenster |
-| `libcurl.dll` | HTTP/IMAP/SMTP-Bibliothek (muss neben der EXE liegen) |
+| `libcurl.dll` | Bibliothek für HTTP, IMAP, SMTP, FTP und SFTP (muss neben der EXE liegen) |
 | `CPS_Anleitung.md` | Benutzerhandbuch |
 | `cpsupdate.cps` | Selbst-Update-Skript (siehe unten) |
 

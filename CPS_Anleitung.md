@@ -24,13 +24,14 @@ CPS ist ein Windows-Skript-Interpreter für `.cps`-Dateien mit eigener Skriptspr
 14. [Pause & Benutzereingabe](#pause--benutzereingabe)
 15. [MessageBox](#messagebox)
 16. [E-Mail-Versand](#e-mail-versand)
-17. [Clipboard](#clipboard)
-18. [Logging](#logging)
-19. [Post-Mortem-Dump](#post-mortem-dump)
-20. [Include-Bibliothek (cpsincl.cps)](#include-bibliothek-cpsincl)
-21. [FIFO-Kommunikation (DataFlex)](#fifo-kommunikation-dataflex)
-22. [Debug-Modus](#debug-modus)
-23. [Referenz: Alle Befehle](#referenz-alle-befehle)
+17. [FTP/FTPS/SFTP-Übertragung](#ftpftpssftp-übertragung)
+18. [Clipboard](#clipboard)
+19. [Logging](#logging)
+20. [Post-Mortem-Dump](#post-mortem-dump)
+21. [Include-Bibliothek (cpsincl.cps)](#include-bibliothek-cpsincl)
+22. [FIFO-Kommunikation (DataFlex)](#fifo-kommunikation-dataflex)
+23. [Debug-Modus](#debug-modus)
+24. [Referenz: Alle Befehle](#referenz-alle-befehle)
 
 ---
 
@@ -63,6 +64,7 @@ cps.exe [Optionen] <skript[.cps]> [Parameter...]
 | `-v:N` | Variante laden: `skript_N.cps` statt `skript.cps` |
 | `-s`, `-silent` | Silent-Modus (keine Ausgaben) |
 | `-b`, `-bat`, `-batch` | Batch-Modus (keine interaktiven Abfragen) |
+| `-nw`, `-nowindow` | Ohne Konsolenfenster laufen, für die Aufgabenplanung. Schließt `-b` ein, ab v21.11.26 |
 | `-p`, `-pause` | Pause am Skriptende |
 | `-l`, `-log` | Logging aktivieren |
 | `-d`, `-debug` | Debug-Modus (Einzelschritt) |
@@ -70,6 +72,8 @@ cps.exe [Optionen] <skript[.cps]> [Parameter...]
 | `-w:handle` | Window-Handle für DataFlex-Kommunikation |
 
 **`-v:N` Variante:** `cps -b -v:2 ku2abas` lädt `ku2abas_2.cps`. Die FIFO-Basis (`ku2abas`) bleibt unverändert.
+
+**`-nw` ohne Fenster:** `cpss.exe -nw skript.cps` läuft, ohne dass am Bildschirm ein Fenster erscheint. Gedacht für die Aufgabenplanung. Auch Programme, die das Skript mit `runw`, `run` oder `curl` startet, bekommen kein Fenster. Ausgaben mit `>` gehen ins Leere; das Skript schreibt sein Protokoll deshalb in eine Datei. `cps.exe` ist ein Konsolenprogramm und bekommt sein Fenster vom System, dafür also `cpss.exe` nehmen.
 
 
 ### Beispiele
@@ -90,6 +94,7 @@ cps.exe -b -v:2 ku2abas
 - Leerzeilen werden ignoriert
 - `//` ist Kommentar wenn am Zeilenanfang (nach optionalem Whitespace) **oder** wenn ein Leerzeichen/Tab unmittelbar davor steht — Rest der Zeile wird ignoriert. Innerhalb von Quotes (`"..."` / `'...'`) nie Kommentar.
 - Befehle beginnen mit Spezial-Präfix: `%`, `>`, `!>`, `!<`, `:`, `<`, `<<`
+- Endet eine Zeile auf `/`, wird sie mit der nächsten Zeile verbunden (Fortsetzungszeile). Eine URL oder ein Pfad mit `/` ganz am Zeilenende gehört deshalb in Anführungszeichen: `%srv = "ftp://server/"`
 
 ```
 // ganzer Kommentar
@@ -175,7 +180,9 @@ Erreichbar als `(%var)` oder `(%var%)`:
 | `(%line%)` | Aktuelle Skript-Zeilennummer |
 | `(%script%)` | — | Skriptdatei-Pfad |
 | `(%pid%)` | — | Prozess-ID |
-| `(%ver%)` | — | CPS-Version (`v23.Feb.26`) |
+| `(%ver%)` | — | CPS-Version (`v29.11.26`, Format `vTT.MM.JJ`) |
+| `(%vernum%)` | — | CPS-Version als vergleichbare Zahl `JJJJMMTT` (`20261129`), ab v21.11.26 |
+| `(%cpsexe%)` | — | Voller Pfad der laufenden EXE, ab v21.11.26 |
 | `(%.%)` | — | Aktuelles Arbeitsverzeichnis |
 | `(%..%)` | — | Übergeordnetes Verzeichnis |
 | `(%home%)` | — | HOME-Verzeichnis (Fallback: TEMP) |
@@ -665,7 +672,7 @@ Block wird durch **Leerzeile** beendet. Auto-POST wenn Body vorhanden.
 |--------|----------|--------------|
 | `--request METHOD` | `-X METHOD` | HTTP-Methode (GET/POST/PUT/DELETE) |
 | `--header "H: V"` | `-H "H: V"` | HTTP-Header |
-| `--data "..."` | `-d "..."` | Body-Daten (auch `-d @datei`) |
+| `--data "..."` | `-d "..."` | Body-Daten (auch `-d @datei`: Datei wird unveraendert gesendet, ohne Variablenersetzung; den Block danach mit einer `:label`-Zeile beenden, nicht mit einer Leerzeile, sonst wandern die Folgezeilen in den Body) |
 | `--data-urlencode "k=v"` | | URL-encoded Body |
 | `--output datei` | `-o datei` | Response in Datei speichern |
 | `--timeout N` | `-t N` | Timeout in Sekunden (Standard: 30) |
@@ -923,6 +930,8 @@ Exit-Code in `(%curlrc%)`.
 curl https://example.com -o output.html
 ```
 
+Für FTP/FTPS und SFTP braucht es `curl.exe` nicht mehr, siehe [FTP/FTPS/SFTP-Übertragung](#ftpftpssftp-übertragung).
+
 ---
 
 ## Pause & Benutzereingabe
@@ -1058,6 +1067,132 @@ hier.
 | `-t N` | Timeout in Sekunden |
 | `-A datei` | Attachment |
 | `--ssl` | SSL/TLS verwenden |
+
+---
+
+## FTP/FTPS/SFTP-Übertragung
+
+Dateien per FTP oder SFTP holen, senden und Verzeichnisse lesen. Die Befehle brauchen kein `curl.exe` und kein `pscp.exe`. FTP ab v21.11.26, SFTP ab v29.11.26.
+
+### Syntax
+
+```
+ftpget ftp://server/pfad/datei.zip -u user:pass -o lokal\datei.zip
+ftpput lokal\datei.zip ftp://server/pfad/ -u user:pass
+ftpdir ftp://server/pfad/ -u user:pass
+ftpdir "sftp://server:22/~/ordner/" -u user -key schluessel.ppk -fp SHA256:...
+```
+
+| Befehl | Beschreibung |
+|--------|--------------|
+| `ftpget url [-o ziel]` | Datei holen. Ohne `-o` gilt der Dateiname aus der URL im aktuellen Ordner. Ist `-o` ein Ordner, kommt der Dateiname dazu |
+| `ftpput datei url` | Datei senden. Endet die URL auf `/`, wird der lokale Dateiname angehängt |
+| `ftpdir url` | Verzeichnis lesen. Die Liste steht in `(%http_response%)` |
+
+`ftpget` schreibt zuerst nach `<ziel>.part` und benennt erst nach vollständiger Übertragung um. Bricht die Übertragung ab, bleibt eine vorhandene Zieldatei unverändert.
+
+### Optionen
+
+| Option | Befehl | Beschreibung |
+|--------|--------|--------------|
+| `-u user:pass` | alle | Zugang. In Anführungszeichen setzen, wenn das Passwort Leerzeichen enthalten kann |
+| `-pw pass` | alle | Passwort getrennt angeben (erlaubt `:` im Passwort) |
+| `-plain` | alle | Unverschlüsselt erlauben. Ohne die Option ist TLS Pflicht (nur FTP) |
+| `-k` | alle | Zertifikat nicht prüfen, bei SFTP den Serverschlüssel nicht prüfen |
+| `-t N` | alle | Zeit für den Verbindungsaufbau in Sekunden (Default 20) |
+| `-v` | alle | Ausführliche Ausgabe, Zugangsdaten werden maskiert |
+| `-e :label` | alle | Bei Fehler zum Label springen |
+| `-p` | `ftpget`, `ftpput` | Fortschritt anzeigen |
+| `-q` | alle | Keine Fehlerzeile ausgeben, das Skript prüft `(%curlrc%)` selbst |
+| `-o datei` | `ftpget`, `ftpdir` | Zieldatei bzw. Liste in eine Datei schreiben |
+| `-mkdir` | `ftpput`, `ftpdir` | Fehlende Ordner auf dem Server anlegen. Bei `ftpdir` nur mit `sftp://`: legt den Ordner an, wenn er fehlt, und liest ihn dann |
+| `-part` | `ftpput` | Als `<name>.part` hochladen und am Server umbenennen |
+| `-names` | `ftpdir` | Nur die Namen, einer je Zeile |
+| `-r %var` | `ftpdir` | Liste zusätzlich in eine Variable |
+| `-key datei` | alle, nur SFTP | Datei mit dem privaten Schlüssel |
+| `-fp SHA256:...` | alle, nur SFTP | Fingerabdruck des Serverschlüssels. Pflicht, außer mit `-k` |
+
+### Verschlüsselung bei FTP
+
+- `ftp://` verlangt explizites TLS. Ein Server ohne TLS wird abgelehnt (`curlrc` 64), außer mit `-plain`.
+- `ftps://` ist implizites TLS (Port 990).
+- Das Zertifikat des Servers wird geprüft. `-k` schaltet die Prüfung ab.
+
+### SFTP
+
+```
+ftpdir "sftp://server:22/~/eingang/" -u konto -key C:\dev\bats\konto.ppk -fp SHA256:TTVy...
+ftpput paket.zip "sftp://server:22/~/eingang/" -u konto -key C:\dev\bats\konto.ppk -fp SHA256:TTVy... -part
+```
+
+- **Anmeldung:** Mit `-u benutzer` und der Schlüsseldatei in `-key`. Ohne `-key` meldet sich CPS mit dem Passwort aus `-u benutzer:passwort` an.
+- **Schlüsseldatei:** PuTTY `.ppk`, OpenSSH und PEM (`BEGIN RSA PRIVATE KEY`). Es gehen RSA und ECDSA, kein ed25519. Ein Passwort auf dem Schlüssel geht nur bei PEM und steht dann in `-pw`.
+- **Fingerabdruck:** So, wie PuTTY und `ssh-keygen -lf` ihn zeigen: `SHA256:` und 43 Zeichen. Ohne ihn verbindet CPS nicht. Passt er nicht, kommt `curlrc` 60, und die Meldung nennt den Fingerabdruck, den der Server zeigt.
+- **Serverschlüssel:** RSA und ECDSA. Ein Server, der nur einen ed25519-Schlüssel hat, wird mit `curlrc` 2 abgelehnt.
+- **Pfad:** `sftp://server/pfad/` zählt ab der Wurzel des Servers, `sftp://server/~/pfad/` ab dem Heimatordner des Kontos.
+- **`libcurl.dll`:** SFTP braucht die `libcurl.dll`, die zu dieser CPS-Version gehört. Mit einer älteren kommt `curlrc` 1.
+
+### Dauer
+
+Die Gesamtdauer ist nicht begrenzt, große Dateien dürfen dauern. `-t` gilt nur für den Verbindungsaufbau. Abgebrochen wird nach 60 Sekunden ohne Daten.
+
+### Ergebnis
+
+Fehler beenden das Skript nicht. Ohne `-e` läuft es weiter und prüft `(%curlrc%)`.
+
+| Variable | Inhalt |
+|----------|--------|
+| `(%curlrc%)` | 0 = in Ordnung, sonst Fehlercode |
+| `(%http_error%)` | Fehlertext |
+| `(%http_code%)` | Letzte Antwort des FTP-Servers, bei SFTP 0 |
+| `(%http_size%)` | Übertragene Bytes |
+| `(%http_time%)` | Dauer |
+| `(%http_response%)` | Bei `ftpdir` die Liste |
+
+| `curlrc` | Bedeutung |
+|:--------:|-----------|
+| 1 | SFTP mit einer `libcurl.dll`, die kein SFTP kann |
+| 2 | SFTP: kein gemeinsames Verfahren mit dem Server (etwa nur ed25519) |
+| 6 / 7 | Servername nicht auflösbar / keine Verbindung |
+| 9 | Ordner fehlt oder Zugriff verweigert |
+| 21 | Umbenennen bei `-part` abgelehnt |
+| 23 / 26 | Lokale Datei nicht schreibbar / nicht lesbar |
+| 25 | Hochladen vom Server abgelehnt |
+| 28 | Zeitüberschreitung |
+| 43 | Aufruf falsch (Option, URL, fehlende Angabe) |
+| 58 | SFTP: Schlüsseldatei fehlt oder ist nicht verwendbar |
+| 60 | Zertifikat nicht akzeptiert, bei SFTP: Fingerabdruck des Servers passt nicht |
+| 64 | Server kann kein TLS |
+| 67 | Anmeldung abgelehnt |
+| 78 | Datei fehlt auf dem Server |
+
+### Beispiel
+
+```
+include secrets.cps
+%srv = "ftp://ftp.example.com/"
+
+ftpdir (%srv) -u "(%user):(%pw e64)" -names -r %namen -e :ftp_err
+ftpget (%srv)paket.zip -o download\paket.zip -u "(%user):(%pw e64)" -p
+if %curlrc% = 78 :kein_paket
+ifnot %curlrc% = 0 :ftp_err
+ftpput ergebnis.txt (%srv) -u "(%user):(%pw e64)" -e :ftp_err
+```
+
+### Hinweise
+
+- **Zeilenende:** Eine Zeile, die auf `/` endet, wird mit der nächsten verbunden. Eine URL mit `/` ganz am Zeilenende gehört in Anführungszeichen: `ftpdir "ftp://server/pfad/"`.
+- **Passwort:** `(%var e64)` direkt im Befehl verwenden. Es erscheint in keiner Ausgabe und in keinem Log.
+- **`-part`:** Bei FTP ersetzt das Umbenennen eine vorhandene Datei nur auf Servern, die das zulassen (unter Linux üblich). Sonst kommt `curlrc` 21, die alte Datei bleibt unversehrt. Bei SFTP entfernt CPS die alte Datei unmittelbar vor dem Umbenennen.
+- **Löschen** am Server gibt es absichtlich nicht.
+- **Dateinamen mit Umlauten** gehen ab v29.11.26, wenn das Skript in UTF-8 gespeichert ist.
+- **Test ohne Server:** Alle drei Befehle nehmen auch `file:///C:/ordner/`.
+- **Ältere CPS-Versionen** übergehen die Befehle ohne Meldung. Ein Skript, das sie braucht, prüft am Anfang die Version (für SFTP `20261129`):
+
+```
+ifnot %vernum% :cps_zu_alt
+if %vernum% < 20261121 :cps_zu_alt
+```
 
 ---
 
@@ -1293,6 +1428,9 @@ Im Debug-Modus ist F2 sofort freigeschaltet (ohne `##`-Menü).
 | `run cmd` | Prozess starten (nicht warten) |
 | `runw cmd` | Prozess starten und warten |
 | `curl args` | curl.exe ausführen |
+| `ftpget url [-o ziel]` | Datei per FTP/FTPS oder SFTP holen |
+| `ftpput datei url` | Datei per FTP/FTPS oder SFTP senden |
+| `ftpdir url` | Verzeichnis per FTP/FTPS oder SFTP lesen |
 
 ### Interaktion
 

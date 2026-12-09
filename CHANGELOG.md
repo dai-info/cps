@@ -2,6 +2,54 @@
 
 Alle für Anwender relevanten Änderungen an CPS.
 
+## v06.12.26 — Stand 2026-12-06
+
+### Neu
+
+- **`ftpget` / `ftpput` / `ftpdir`:** Dateien per FTP/FTPS holen, senden und
+  Verzeichnisse lesen, direkt über die eingebaute libcurl. `curl.exe` wird
+  dafür nicht mehr gebraucht, und das Passwort steht in keiner Befehlszeile
+  eines anderen Programms. `ftpget` schreibt zuerst nach `<ziel>.part` und
+  benennt erst nach vollständiger Übertragung um; `ftpput -part` macht
+  dasselbe am Server. Weitere Optionen: `-mkdir`, `-names`, `-r %var`, `-p`
+  (Fortschritt), `-q` (keine Fehlerzeile), `-e :label`.
+- **SFTP:** dieselben drei Befehle nehmen auch `sftp://`, ohne `pscp.exe`
+  oder `sftp.exe`. Anmeldung mit Schlüsseldatei (`-key`: PuTTY `.ppk`,
+  OpenSSH oder PEM; RSA und ECDSA) oder mit Passwort.
+- **`-nw` / `-nowindow`:** `cpss.exe -nw skript.cps` läuft ohne
+  Konsolenfenster, gedacht für die Aufgabenplanung. Auch die vom Skript
+  gestarteten Programme bekommen kein Fenster. `-nw` schließt `-b` ein.
+- **`(%vernum%)`:** die Version als vergleichbare Zahl `JJJJMMTT`
+  (`20261206`). Ältere CPS-Versionen übergehen unbekannte Befehle ohne
+  Meldung; ein Skript, das die neuen Befehle braucht, prüft damit am Anfang
+  die Version.
+- **`(%cpsexe%)`:** voller Pfad der laufenden EXE. Damit startet ein Skript
+  dieselbe CPS-Version für ein weiteres Skript.
+- Lokale Dateinamen mit Umlauten bei den FTP-Befehlen, wenn das Skript in
+  UTF-8 gespeichert ist.
+
+### Sicherheit
+
+- **FTP nur verschlüsselt:** TLS ist Pflicht, und das Zertifikat des Servers
+  wird geprüft. Unverschlüsselt geht es nur mit `-plain`, ohne
+  Zertifikatsprüfung nur mit `-k`.
+- **SFTP nur mit Fingerabdruck:** ohne den Fingerabdruck des Serverschlüssels
+  (`-fp SHA256:...`) verbindet CPS nicht. Passt er nicht, nennt die Meldung
+  den Fingerabdruck, den der Server zeigt.
+- **`-v` zeigt keine Zugangsdaten mehr:** bei `mailget -v` und `!> MAIL -v`
+  standen Benutzer und Passwort bisher im Klartext oder als Base64 in der
+  Ausgabe. Sie werden jetzt maskiert, ebenso bei den FTP-Befehlen.
+
+### Verbessert
+
+- **Kein Warten nach der Übertragung:** in Netzen, deren DNS-Server Anfragen
+  nach IPv6-Adressen nicht beantwortet, konnte jeder Befehl mit Netzzugriff
+  rund 10 Sekunden länger dauern. Das Warten entfällt.
+- `setlog` protokolliert auch `mailget` und die FTP-Befehle.
+- **`libcurl.dll` mit SFTP** (libcurl 8.23.0 mit libssh2 1.11.1, weiterhin
+  ohne OpenSSL). SFTP braucht diese DLL; `cpsupdate.cps` tauscht sie mit.
+- Handbuch: neues Kapitel „FTP/FTPS/SFTP-Übertragung“.
+
 ## v19.10.26 — Stand 2026-10-19
 
 ### Neu
