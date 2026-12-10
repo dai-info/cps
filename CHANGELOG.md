@@ -2,6 +2,30 @@
 
 Alle für Anwender relevanten Änderungen an CPS.
 
+## v11.12.26 — Stand 2026-12-11
+
+### Verbessert
+
+- **Mailversand, Umlaute:** Betreff, Name vor einer Adresse und Name eines
+  Anhangs gehen jetzt kodiert hinaus (RFC 2047), sodass Mailprogramme
+  Umlaute richtig anzeigen. Hat der Text Umlaute und ist kein Anhang dabei,
+  gibt CPS den Zeichensatz UTF-8 an. Bisher fehlte beides. Ein Skript in
+  ANSI statt UTF-8 wird erkannt und umgesetzt.
+- **Mail nur mit Anhang:** Eine Mail aus Kopfzeilen und `Attach:` ohne Text
+  behält ihre Kopfzeilen. Bisher landeten `From`, `To` und `Subject` im
+  Text der Mail.
+- **Fehlender Anhang ist ein Fehler:** Ist eine Datei aus `Attach:` oder
+  `-A` nicht da oder nicht lesbar, wird die Mail nicht gesendet;
+  `(%curlrc%)` ist 26, und `(%http_error%)` nennt die Datei. Bisher ging
+  die Mail ohne den Anhang hinaus und meldete Erfolg. Eine `Attach:`-Zeile
+  ohne Dateinamen wird weiter übergangen; ein Skript, dessen Anhang fehlen
+  darf, lässt die Zeile in diesem Fall leer.
+- **Mehrere Empfänger:** Ein Komma im Namen trennt in `To:` nicht mehr,
+  wenn der Name in Anführungszeichen steht
+  (`To: "Müller, Jörg" <j.mueller@example.com>, zweite@example.com`).
+- Mails ohne Umlaute gehen unverändert hinaus. `libcurl.dll` ist gleich
+  geblieben (curl 8.24.0).
+
 ## v10.12.26 — Stand 2026-12-10
 
 ### Verbessert

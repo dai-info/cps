@@ -1051,11 +1051,13 @@ if (%mbox_result) = no :abbruch
 From: Absender <absender@example.com>
 To: Empfänger <empfaenger@example.com>
 Subject: Betreff
-
+:
 Nachrichtentext
 hier.
 
 ```
+
+Die Zeile mit `:` trennt den Kopf vom Text. Eine Leerzeile beendet den Block; soll im Text eine Leerzeile stehen, steht dort ebenfalls `:`.
 
 ### Optionen
 
@@ -1067,6 +1069,22 @@ hier.
 | `-t N` | Timeout in Sekunden |
 | `-A datei` | Attachment |
 | `--ssl` | SSL/TLS verwenden |
+
+### Anhänge
+
+Eine Zeile `Attach: datei` im Kopf der Mail hängt eine Datei an; die Zeile darf mehrfach stehen. Die Option `-A datei` bewirkt dasselbe. Fehlt eine Datei oder ist sie nicht lesbar, sendet CPS ab v11.12.26 die Mail nicht: `(%curlrc%)` ist dann 26, und `(%http_error%)` nennt die Datei. Ältere Versionen haben die Mail in diesem Fall ohne den Anhang gesendet. Eine `Attach:`-Zeile ohne Dateinamen wird übergangen.
+
+### Mehrere Empfänger
+
+Mehrere Adressen in `To:` werden durch Komma getrennt. Steht ein Name mit Komma in Anführungszeichen, bleibt er ab v11.12.26 eine Adresse:
+
+```
+To: "Müller, Jörg" <j.mueller@example.com>, zweite@example.com
+```
+
+### Umlaute
+
+Umlaute und andere Sonderzeichen dürfen im Betreff, im Namen vor einer Adresse, im Text und im Namen eines Anhangs stehen. Ab v11.12.26 sendet CPS sie so, dass Mailprogramme sie richtig anzeigen: Im Kopf der Mail werden sie kodiert, und für den Text gibt CPS den Zeichensatz UTF-8 an. Das Skript wird in UTF-8 gespeichert; ein älteres Skript in ANSI erkennt CPS und setzt es um. Steht im Skript selbst eine Zeile `Content-Type:`, bleibt diese Angabe stehen.
 
 ---
 
