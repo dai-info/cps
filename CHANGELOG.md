@@ -2,6 +2,19 @@
 
 Alle für Anwender relevanten Änderungen an CPS.
 
+## v10.12.26 — Stand 2026-12-10
+
+### Verbessert
+
+- **`libcurl.dll` mit curl 8.24.0** (bisher 8.23.0; weiterhin mit libssh2
+  1.11.1 für SFTP und ohne OpenSSL). curl hat darin Fehler bei SFTP, FTP und
+  Mail behoben und Sicherheitslücken geschlossen. `cpsupdate.cps` tauscht die
+  DLL mit.
+- An den Befehlen und am Verhalten von CPS ändert sich nichts; `cps.exe` und
+  `cpss.exe` sind bis auf die Versionsnummer gleich geblieben.
+- curl kann ab dieser Fassung kein NTLM mehr. CPS hat NTLM nie angeboten,
+  Skripte sind davon nicht betroffen.
+
 ## v06.12.26 — Stand 2026-12-06
 
 ### Neu
